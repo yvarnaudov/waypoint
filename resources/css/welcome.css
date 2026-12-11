@@ -1,0 +1,140 @@
+/* Hallmark · shape: Stage, guest welcome · genre: playful · theme: brand (WAYPOINT) · redesign: full
+ * paper: oklch(15% 0.015 240) · accent: oklch(69% 0.15 165) · display: Space Grotesk · body: Hanken Grotesk · hero: Stage (head left, the brand mark right) · nav: edge-aligned wordmark, locale and theme right · footer: none (the page had none) · signature: the tagline set at display scale beside the brand's own mark, enlarged
+ * axes: dark/grotesk-sans/chromatic-green · posture: Stage · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E3 S4 R4 V4 · weakest: E, the page has no photograph or product screen to show (the app is behind a sign-in), so the mark carries the right side */
+/* Hallmark · waive 8 · one headline and two actions kept in the same order · the content is fixed by the redesign, only the composition changed */
+
+:root {
+    --welcome-paper: var(--wp-bg);
+    --welcome-paper-2: var(--wp-surface);
+    --welcome-ink: var(--wp-heading);
+    --welcome-muted: var(--wp-muted);
+    --welcome-rule: var(--wp-border-2);
+    --welcome-accent: var(--wp-green);
+    --welcome-accent-ink: var(--wp-on-button);
+    --welcome-focus: var(--wp-green-bright);
+    --welcome-display: 'Space Grotesk', 'Hanken Grotesk', sans-serif;
+    --welcome-body: 'Hanken Grotesk', system-ui, sans-serif;
+    --welcome-container: 1280px;
+    --welcome-gutter: 64px;
+    --welcome-gap: 32px;
+    --welcome-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.welcome {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--welcome-paper);
+    color: var(--welcome-ink);
+    font-family: var(--welcome-body);
+    overflow-x: clip;
+}
+.welcome-container {
+    width: 100%;
+    max-width: var(--welcome-container);
+    margin-inline: auto;
+    padding-inline: var(--welcome-gutter);
+}
+
+.welcome-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--welcome-gap);
+    padding-block: 24px;
+}
+.welcome-wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--welcome-display);
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+.welcome-tools { display: flex; align-items: center; gap: 12px; }
+
+.welcome-hero {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 40px;
+    padding-block: 24px 64px;
+}
+.welcome-head { min-width: 0; display: flex; flex-direction: column; gap: 40px; }
+.welcome-title {
+    margin: 0;
+    max-width: 13ch;
+    min-width: 0;
+    overflow-wrap: break-word;
+    font-family: var(--welcome-display);
+    font-weight: 700;
+    font-size: clamp(2.5rem, 7vw, 5.75rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    color: var(--welcome-ink);
+}
+.welcome-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.welcome-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding-inline: 32px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 120ms var(--welcome-ease), filter 120ms var(--welcome-ease), background-color 120ms var(--welcome-ease), border-color 120ms var(--welcome-ease);
+}
+.welcome-btn:active { transform: scale(0.98); }
+.welcome-btn:focus-visible { outline: 2px solid var(--welcome-focus); outline-offset: 3px; }
+.welcome-btn-primary { background: var(--welcome-accent); color: var(--welcome-accent-ink); }
+.welcome-btn-primary:hover { filter: brightness(1.06); }
+.welcome-btn-ghost { background: transparent; color: var(--welcome-ink); border-color: var(--welcome-rule); }
+.welcome-btn-ghost:hover { background: var(--welcome-paper-2); border-color: var(--wp-faint); }
+.welcome-btn[aria-disabled='true'] { opacity: 0.5; pointer-events: none; }
+
+.welcome-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    width: min(100%, 440px);
+    justify-self: start;
+    border-radius: 50%;
+    border: 1px solid var(--welcome-rule);
+}
+.welcome-stage::before,
+.welcome-stage::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid var(--welcome-rule);
+}
+.welcome-stage::before { inset: 12%; }
+.welcome-stage::after { inset: 24%; }
+.welcome-stage > * { position: relative; z-index: 1; }
+
+@media (min-width: 64rem) {
+    .welcome-hero { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--welcome-gap); }
+    .welcome-stage { justify-self: end; }
+}
+@media (max-width: 60rem) {
+    :root { --welcome-gutter: 24px; }
+}
+@media (max-width: 40rem) {
+    :root { --welcome-gutter: 16px; }
+    .welcome-actions { flex-direction: column; }
+    .welcome-btn { width: 100%; }
+    .welcome-stage { width: min(100%, 280px); order: -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .welcome-btn { transition-duration: 0.01ms; }
+}

@@ -1,0 +1,87 @@
+services:
+    app:
+        image: ${APP_IMAGE:-waypoint:latest}
+        build:
+            context: ../
+            dockerfile: deploy/app/Dockerfile
+        mem_limit: 768m
+        ports:
+            - "${APP_PORT:-8085}:80"
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/up"]
+            interval: 10s
+            retries: 6
+            timeout: 5s
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    # Broadcasts are queued (BROADCAST is realtime for the leaderboard), so a worker must always be running.
+    #
+    # After a restart of the stack, or when Sablier wakes the group, the worker can start before MySQL accepts
+    # connections. It used to crash on the first query (seen in the production logs), so it now waits for the
+    # database first. `unless-stopped` has no retry limit, so a real crash is retried for good, while a container
+    # stopped on purpose (by Sablier or by hand) stays down.
+    # The health check is the worker process itself (anchored, so it does not match the waiting shell). Docker only
+    # reports it; nothing restarts a container for being unhealthy.
+    queue:
+        image: ${APP_IMAGE:-waypoint:latest}
+        mem_limit: 512m
+        command:
+            - sh
+            - -c
+            - |
+              until php artisan db:monitor --databases=mysql --max=1000 >/dev/null 2>&1; do
+                  echo "waiting for the database"; sleep 3
+              done
+              exec php artisan queue:work --tries=3 --sleep=1 --max-time=3600
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD", "pgrep", "-f", "^php artisan queue:work"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 60s
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    # Closes runs whose time limit has passed even if the runner never scans again (race:close-expired-runs, every minute).
+    scheduler:
+        image: ${APP_IMAGE:-waypoint:latest}
+        mem_limit: 256m
+        command: ["php", "artisan", "schedule:work"]
+        restart: unless-stopped
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    reverb:
+        image: ${APP_IMAGE:-waypoint:latest}
+        mem_limit: 512m
+        command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+        restart: unless-stopped
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    mysql:
+        image: "mysql:8.4"
+        environment:
+            MYSQL_ROOT_PASSWORD: "${DB_PASSWORD}"
+            MYSQL_DATABASE: "${DB_DATABASE}"
+            MYSQL_USER: "${DB_USERNAME}"
+            MYSQL_PASSWORD: "${DB_PASSWORD}"
+        volumes:
+            - "mysql:/var/lib/mysql"
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${DB_PASSWORD}"]
+            interval: 10s
+            retries: 6
+            timeout: 5s
+
+volumes:
+    mysql:
+        driver: local

@@ -1,0 +1,351 @@
+/* Hallmark · shape: kept (app shell) · genre: playful · theme: brand (WAYPOINT) · redesign: full
+ * paper: oklch(15% 0.015 240) · accent: oklch(69% 0.15 165) · display: Space Grotesk · body: Hanken Grotesk · hero: kept · nav: kept · footer: kept · signature: kept
+ * axes: dark/grotesk-sans/chromatic-green · posture: app · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E3 S4 R4 V4 · weakest: E, no photographs exist for the app screens */
+/* Hallmark · polish 2026-12-11 · on-accent ink and paper tokens, no glow or blur, 12px floor, balanced heads */
+/* Hallmark · dismissed 49 · the buttons are block-width with min-height, not fixed height, so a long Bulgarian label wraps inside the button instead of overflowing */
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/* Tailwind v4 leaves buttons with the default arrow cursor; anything clickable should show the hand. */
+@layer base {
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']) {
+        cursor: pointer;
+    }
+}
+
+/*
+ * WAYPOINT design tokens.
+ * Dark is the default; `data-theme="light"` on <html> swaps the palette. Every component reads these custom
+ * properties (through the Tailwind names below), so nothing else changes between themes. The attribute is set
+ * before first paint by a script in app.blade.php, and toggled by lib/theme.js.
+ */
+:root {
+    color-scheme: dark;
+
+    /* surfaces */
+    --wp-bg: #0a0e12;
+    --wp-sidebar: #0c1218;
+    --wp-surface: #111a22;
+    --wp-surface-2: #131e27;
+    --wp-inset: #0f171e;
+    /* borders */
+    --wp-hairline: #17222c;
+    --wp-border: #18242e;
+    --wp-border-soft: #141f28;
+    --wp-border-2: #24333f;
+    /* the edge of an input: 3:1 against the surface it sits on */
+    --wp-field-edge: #6b7a87;
+    /* text */
+    --wp-ink: #f2f6f9;
+    --wp-heading: #eef3f7;
+    --wp-text: #e6edf3;
+    --wp-text-2: #cdd7e0;
+    --wp-muted: #919eab;
+    --wp-dim: #8794a1;
+    --wp-faint: #7f8e9b;
+    --wp-ghost: #4a5865;
+    /* accents: bright variants read as coloured text */
+    --wp-green: #10b981;
+    --wp-green-bright: #34d399;
+    --wp-blue: #7dd3fc;
+    --wp-amber: #f59e0b;
+    --wp-gold: #fbbf24;
+    --wp-purple: #a78bfa;
+    --wp-red: #f87171;
+    --wp-on-green: #04140e;
+    /* ink on the filled primary buttons: dark on the bright dark-theme green, near-white on the deeper light-theme green */
+    --wp-on-button: var(--wp-on-green);
+    /* the brand mark and avatar sit on the green gradient or --wp-brand-b, where a near-white ink has the contrast */
+    --wp-on-brand: #f6fffb;
+    --wp-on-danger: #2a0707;
+    /* ink on paper that stays light in either theme: the login-code panel and the printed guest poster */
+    --wp-paper: #fafcfd;
+    --wp-paper-ink: #0d151d;
+    --wp-paper-muted: #4a5560;
+    /* brand mark and avatar gradient */
+    --wp-brand-a: #10b981;
+    --wp-brand-b: #0b7a58;
+    /* helpers */
+    --wp-avatar-bg: #1c2732;
+    --wp-hover-surface: #182430;
+    --wp-neutral-chip: rgba(255, 255, 255, 0.05);
+    --wp-topbar-bg: rgba(10, 14, 18, 0.86);
+    --wp-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme='light'] {
+    color-scheme: light;
+
+    --wp-bg: #eef1f5;
+    --wp-sidebar: #fafcfd;
+    --wp-surface: #fafcfd;
+    --wp-surface-2: #f3f6f9;
+    --wp-inset: #f2f5f8;
+    --wp-hairline: #e3e8ee;
+    --wp-border: #e5eaf0;
+    --wp-border-soft: #eef1f5;
+    --wp-border-2: #d6dee6;
+    --wp-field-edge: #76848f;
+    --wp-ink: #0d151d;
+    --wp-heading: #16212b;
+    --wp-text: #26313c;
+    --wp-text-2: #3a4854;
+    --wp-muted: #4f5d69;
+    --wp-dim: #566470;
+    --wp-faint: #5a6874;
+    --wp-ghost: #97a4b1;
+    /* deepened to 4.5:1 or more, also as text on their own 13% tint (the status chips) */
+    /* the fill of primary buttons: dark enough for white ink at 5:1 */
+    --wp-green: #047857;
+    --wp-green-bright: #065f46;
+    --wp-blue: #075985;
+    --wp-amber: #92400e;
+    --wp-gold: #854d0e;
+    --wp-purple: #6d28d9;
+    --wp-red: #b91c1c;
+    --wp-on-green: #04140e;
+    --wp-on-button: var(--wp-on-brand);
+    --wp-on-danger: #fff8f8;
+    --wp-avatar-bg: #e6ebf1;
+    --wp-hover-surface: #eef1f5;
+    --wp-neutral-chip: #eceff3;
+    --wp-topbar-bg: rgba(255, 255, 255, 0.86);
+    --wp-shadow: 0 12px 30px -14px rgba(20, 40, 60, 0.25);
+}
+
+/* Tailwind names -> tokens. `inline` keeps them as live var() references so theme switching needs no rebuild. */
+@theme inline {
+    --font-sans: 'Hanken Grotesk', system-ui, sans-serif;
+    --font-display: 'Space Grotesk', 'Hanken Grotesk', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --color-page: var(--wp-bg);
+    --color-surface: var(--wp-surface);
+    --color-surface-2: var(--wp-surface-2);
+    --color-field: var(--wp-inset);
+    --color-line: var(--wp-border);
+    --color-line-2: var(--wp-border-2);
+    --color-field-edge: var(--wp-field-edge);
+    --color-heading: var(--wp-heading);
+    --color-body: var(--wp-text);
+    --color-body-2: var(--wp-text-2);
+    --color-muted: var(--wp-muted);
+    --color-dim: var(--wp-dim);
+    --color-faint: var(--wp-faint);
+    --color-accent: var(--wp-green);
+    --color-accent-strong: var(--wp-green-bright);
+    --color-on-accent: var(--wp-on-button);
+    --color-on-button: var(--wp-on-button);
+    --color-on-brand: var(--wp-on-brand);
+    --color-on-danger: var(--wp-on-danger);
+    --color-paper: var(--wp-paper);
+    --color-paper-ink: var(--wp-paper-ink);
+    --color-paper-muted: var(--wp-paper-muted);
+    --color-sky: var(--wp-blue);
+    --color-amber: var(--wp-amber);
+    --color-gold: var(--wp-gold);
+    --color-purple: var(--wp-purple);
+    --color-danger: var(--wp-red);
+
+    --radius-wp-sm: 11px;
+    --radius-wp: 16px;
+    --radius-wp-lg: 18px;
+}
+
+::selection {
+    background: color-mix(in oklab, var(--wp-green) 28%, transparent);
+    color: var(--wp-ink);
+}
+
+:focus-visible {
+    outline: 2px solid var(--wp-green-bright);
+    outline-offset: 2px;
+}
+
+html,
+body {
+    overflow-x: clip;
+    overflow-wrap: break-word;
+}
+
+:where(h1, h2, h3) {
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
+}
+
+body {
+    background: var(--wp-bg);
+    color: var(--wp-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+@layer components {
+    .wp-card {
+        background: var(--wp-surface);
+        border: 1px solid var(--wp-border);
+        border-radius: var(--radius-wp);
+    }
+    .wp-card-link {
+        transition: border-color 0.15s, background 0.15s, transform 0.15s;
+    }
+    .wp-card-link:hover {
+        background: var(--wp-surface-2);
+        border-color: var(--wp-border-2);
+    }
+    .wp-card-link:active {
+        transform: scale(0.99);
+    }
+    .wp-microlabel {
+        font-size: 12px;
+        color: var(--wp-dim);
+        font-weight: 600;
+    }
+    .wp-link {
+        color: var(--wp-green-bright);
+        font-weight: 600;
+        text-decoration: none;
+        transition: color 0.15s;
+    }
+    .wp-link:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .wp-link-danger {
+        color: var(--wp-red);
+    }
+    .wp-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border-radius: 20px;
+        font-weight: 700;
+    }
+    .wp-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 12px;
+        font-weight: 600;
+        transition: filter 0.15s, transform 0.1s;
+    }
+    .wp-btn:active {
+        transform: scale(0.98);
+    }
+    .wp-btn-primary {
+        background: var(--wp-green);
+        color: var(--wp-on-button);
+    }
+    .wp-btn-primary:hover {
+        filter: brightness(1.06);
+    }
+    /* the size for actions in a page header or a toolbar; forms and the race itself use the full-height button */
+    .wp-btn-compact {
+        height: 2.5rem;
+        padding-inline: 1rem;
+        font-size: 0.875rem;
+    }
+    .wp-btn-ghost {
+        background: var(--wp-surface-2);
+        border: 1px solid var(--wp-border-2);
+        color: var(--wp-text-2);
+    }
+    .wp-btn-ghost:hover {
+        background: var(--wp-hover-surface);
+    }
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--wp-border-2);
+    border-radius: 6px;
+    border: 2px solid var(--wp-bg);
+}
+
+@keyframes ori-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.82); }
+}
+@keyframes ori-slide {
+    0% { transform: translateY(8px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Printing the QR cards from their modal: hide the app and let the cards flow onto the page. */
+@media print {
+    body.printing-qr > *:not(.qr-modal) {
+        display: none !important;
+    }
+    body.printing-qr .qr-modal {
+        position: static;
+        overflow: visible;
+        padding: 0;
+        background: none;
+    }
+    body.printing-qr .qr-modal-panel {
+        max-width: none;
+        border: 0;
+        padding: 0;
+        box-shadow: none !important;
+        background: none;
+    }
+}
+
+/* The guest join poster: invisible on screen, and the only thing printed when "Print" is used on the guest section. */
+.guest-print {
+    display: none;
+}
+@media print {
+    body.printing-guest > *:not(.guest-print) {
+        display: none !important;
+    }
+    body.printing-guest .guest-print {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+        padding: 2rem;
+        text-align: center;
+        color: var(--wp-paper-ink);
+        background: var(--wp-paper);
+    }
+    .guest-print-name {
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+    .guest-print-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        line-height: 1.1;
+    }
+    .guest-print-qr {
+        width: 15cm;
+        max-width: 100%;
+    }
+    .guest-print-hint {
+        font-size: 1.25rem;
+    }
+    .guest-print-url {
+        font-size: 0.85rem;
+        color: var(--wp-paper-muted);
+        word-break: break-all;
+    }
+}
