@@ -6,17 +6,21 @@ use App\Enums\CompetitionStatus;
 use App\Enums\CompetitionType;
 use App\Enums\LocationVisibility;
 use App\Enums\StartMode;
+use App\Support\CurrentOrganization;
 use Database\Factories\CompetitionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Model;
 
 #[Fillable([
-    'name', 'description', 'date', 'status', 'type', 'start_mode', 'time_limit_minutes',
+    'organization_id', 'name', 'description', 'date', 'status', 'type', 'start_mode', 'time_limit_minutes',
     'location_visibility', 'location_penalty_percent', 'hint_penalty_percent', 'geofence_meters', 'guest_token', 'guest_limit', 'registration_closes_at', 'started_at',
 ])]
 class Competition extends Model
@@ -35,6 +39,33 @@ class Competition extends Model
             'start_mode' => StartMode::class,
             'location_visibility' => LocationVisibility::class,
         ];
+    }
+
+    /** A competition created without an organization belongs to the one its creator is working in. */
+    protected static function booted(): void
+    {
+        static::creating(function (Competition $competition) {
+            $competition->organization_id ??= app(CurrentOrganization::class)->get()?->getKey();
+        });
+    }
+
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
+
+    /** Competitions of one organization: what its admin pages list. */
+    #[Scope]
+    protected function ownedBy(Builder $query, ?Organization $organization): void
+    {
+        $query->where('organization_id', $organization?->getKey());
+    }
+
+    /** Competitions of every organization the person belongs to: what they see as a runner. */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $user): void
+    {
+        $query->whereIn('organization_id', $user->organizations->modelKeys());
     }
 
     public function checkpoints(): HasMany

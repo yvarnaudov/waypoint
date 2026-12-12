@@ -22,6 +22,8 @@
         <env name="APP_TIMEZONE" value="Europe/Sofia"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
+        <!-- Tests run single-tenant unless they switch it on themselves; a local .env may have it on. -->
+        <env name="WAYPOINT_MULTITENANT" value="false"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_DATABASE" value="testing"/>

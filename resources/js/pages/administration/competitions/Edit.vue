@@ -19,6 +19,7 @@ import { __, url } from '../../../lib/i18n';
 import { fromLocalInput, toLocalInput } from '../../../lib/time';
 import { statusMeta } from '../../../lib/status';
 import Badge from '../../../components/Badge.vue';
+import { useCurrentOrganizationName } from '../../../lib/tenancy';
 
 const props = defineProps({
     competition: { type: Object, default: null },
@@ -197,11 +198,13 @@ const removeCompetitor = (c) => {
         run: () => router.delete(url(`/administration/competitions/${props.competition.id}/competitors/${c.id}`), { preserveScroll: true }),
     };
 };
+
+const currentOrganization = useCurrentOrganizationName();
 </script>
 
 <template>
     <AppLayout :title="editing ? competition.name : __('New competition')">
-        <PageHeader :title="editing ? competition.name : __('New competition')" :back-href="url('/administration/competitions')" :back-label="__('Manage competitions')" />
+        <PageHeader :title="editing ? competition.name : __('New competition')" :organization="editing ? competition.organization : currentOrganization" :back-href="url('/administration/competitions')" :back-label="__('Manage competitions')" />
 
         <p v-if="locked" class="wp-card p-3 text-sm text-muted">
             {{ __('This race has started. Its rules and course are locked; names, clues and dates can still be fixed.') }}

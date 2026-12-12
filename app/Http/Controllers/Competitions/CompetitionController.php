@@ -10,6 +10,7 @@ use App\Http\Requests\Competitions\ShowCompetitionRequest;
 use App\Http\Resources\CompetitionResource;
 use App\Models\Competition;
 use App\Models\Run;
+use App\Support\CurrentOrganization;
 use Illuminate\Database\Eloquent\Builder;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,10 +30,12 @@ class CompetitionController extends Controller
         $userId = $request->user()->getKey();
 
         $competitions = Competition::query()
+            ->visibleTo($request->user())
             ->where('status', $status)
             ->when($request->validated('search'), fn (Builder $q, string $term) => $q->where(
                 fn (Builder $q) => $q->where('name', 'like', "%{$term}%")->orWhere('description', 'like', "%{$term}%")
             ))
+            ->with('organization')
             ->withCount(['checkpoints', 'competitors'])
             ->withExists(['competitors as registered' => fn (Builder $q) => $q->whereKey($userId)])
             ->orderBy('date', $tab === 'past' ? 'desc' : 'asc')
@@ -61,8 +64,10 @@ class CompetitionController extends Controller
             'competitors' => $competition->competitors()->orderBy('name')->get(['users.id', 'users.name'])
                 ->map(fn ($u) => ['id' => $u->id, 'name' => $u->name])->values(),
             'run' => $run ? ['started_at' => $run->started_at->toIso8601String(), 'finished_at' => $run->finished_at?->toIso8601String()] : null,
-            'canManage' => $request->user()->isOrganizer(),
-            'statusTransitions' => $request->user()->isOrganizer() ? ChangeCompetitionStatus::transitionsFor($competition) : [],
+            // Multi-tenant sites: how to reach the organization running the race, if it said.
+            'contact' => CurrentOrganization::isMultiTenant() ? $competition->organization->contact() : null,
+            'canManage' => $canManage = $request->user()->can('manage', $competition),
+            'statusTransitions' => $canManage ? ChangeCompetitionStatus::transitionsFor($competition) : [],
         ]);
     }
 }

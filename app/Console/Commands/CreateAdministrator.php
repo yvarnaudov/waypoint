@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\Role;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
@@ -13,7 +14,7 @@ class CreateAdministrator extends Command
 {
     protected $signature = 'app:create-admin {email} {name=Administrator} {--password= : Defaults to a prompt; pass it only for scripts}';
 
-    protected $description = 'Create an administrator account (the first one on a fresh server), or promote an existing user';
+    protected $description = 'Create an administrator account (the first one on a fresh server), or promote an existing user. They administer the default organization and may create others.';
 
     public function handle(): int
     {
@@ -22,7 +23,8 @@ class CreateAdministrator extends Command
 
         if ($user !== null) {
             $user->restore();
-            $user->forceFill(['role' => Role::Administrator, 'email_verified_at' => $user->email_verified_at ?? now()])->save();
+            $user->forceFill(['is_platform_admin' => true, 'email_verified_at' => $user->email_verified_at ?? now()])->save();
+            $this->makeAdministrator($user);
             $this->info("{$email} is now an administrator.");
 
             return self::SUCCESS;
@@ -36,13 +38,20 @@ class CreateAdministrator extends Command
             return self::FAILURE;
         }
 
-        $user = new User(['name' => $this->argument('name'), 'email' => $email, 'role' => Role::Administrator, 'password' => $password]);
+        $user = new User(['name' => $this->argument('name'), 'email' => $email, 'password' => $password]);
         $user->email_verified_at = now();
         $user->password_set_at = now();
+        $user->is_platform_admin = true;
         $user->save();
+        $this->makeAdministrator($user);
 
         $this->info("Administrator {$email} created.");
 
         return self::SUCCESS;
+    }
+
+    private function makeAdministrator(User $user): void
+    {
+        $user->organizations()->syncWithoutDetaching([Organization::default()->getKey() => ['role' => Role::Administrator]]);
     }
 }

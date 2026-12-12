@@ -27,6 +27,8 @@ enum ScanFailure: string
     case CompetitionLocked = 'competition_locked';
     case RunnerHasStarted = 'runner_has_started';
     case CannotDeleteSelf = 'cannot_delete_self';
+    case CannotRemoveSelf = 'cannot_remove_self';
+    case LastAdministrator = 'last_administrator';
     case RunNotCorrectable = 'run_not_correctable';
     case NotDisqualified = 'not_disqualified';
     case AlreadyDisqualified = 'already_disqualified';
@@ -61,6 +63,8 @@ enum ScanFailure: string
             self::CompetitionLocked => __('The competition has already started, so this can no longer be changed'),
             self::RunnerHasStarted => __('This runner has already started and cannot be removed'),
             self::CannotDeleteSelf => __('You cannot delete your own account'),
+            self::CannotRemoveSelf => __('You cannot remove yourself from the organization'),
+            self::LastAdministrator => __('The organization needs at least one administrator. Make someone else an administrator first.'),
             self::RunNotCorrectable => __('Results can only be corrected once the race has started'),
             self::NotDisqualified => __('This runner is not disqualified'),
             self::AlreadyDisqualified => __('This runner is already disqualified'),

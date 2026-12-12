@@ -18,6 +18,7 @@ use App\Http\Resources\CompetitionResource;
 use App\Models\Competition;
 use App\Models\User;
 use App\Services\QrCodeRenderer;
+use App\Support\CurrentOrganization;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -25,9 +26,10 @@ use Inertia\Response;
 
 class CompetitionController extends Controller
 {
-    public function index(IndexCompetitionsRequest $request): Response
+    public function index(IndexCompetitionsRequest $request, CurrentOrganization $organization): Response
     {
         $searched = fn () => Competition::query()
+            ->ownedBy($organization->get())
             ->when($request->validated('search'), fn (Builder $q, string $term) => $q->where(
                 fn (Builder $q) => $q->where('name', 'like', "%{$term}%")->orWhere('description', 'like', "%{$term}%")
             ));
@@ -38,6 +40,7 @@ class CompetitionController extends Controller
 
         $competitions = $searched()
             ->when($request->validated('status'), fn (Builder $q, string $status) => $q->where('status', $status))
+            ->with('organization')
             ->withCount(['checkpoints', 'competitors'])
             ->orderByDesc('date')
             ->paginate(10)

@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\Competition;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -107,6 +109,21 @@ class GuestJoinTest extends TestCase
         $this->assertSame(1, User::count());
         $this->assertTrue($competition->competitors()->whereKey($user->id)->exists());
         $this->assertNull($user->fresh()->guest_of_competition_id);
+    }
+
+    public function test_on_a_multi_tenant_site_a_join_link_brings_people_into_the_race_organization_as_runners(): void
+    {
+        config(['tenancy.multi' => true]);
+        $club = Organization::factory()->create();
+        $competition = $this->open(['organization_id' => $club->id]);
+        $organizerElsewhere = User::factory()->organizer(Organization::factory()->create())->create();
+
+        $this->actingAs($organizerElsewhere)->post('/en/join/'.self::TOKEN)->assertRedirect(route('competitions.show', $competition));
+        $this->post('/en/logout');
+        $this->post('/en/join/'.self::TOKEN, ['name' => 'Brave Fox'])->assertRedirect();
+
+        $this->assertSame(Role::Competitor, $organizerElsewhere->fresh()->roleIn($club));
+        $this->assertSame(Role::Competitor, User::firstWhere('name', 'Brave Fox')->roleIn($club));
     }
 
     public function test_organizers_turn_the_link_on_replace_it_limit_it_and_turn_it_off(): void

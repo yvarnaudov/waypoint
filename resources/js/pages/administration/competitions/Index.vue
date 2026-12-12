@@ -12,6 +12,7 @@ import SearchField from '../../../components/SearchField.vue';
 import AppLayout from '../../../layouts/AppLayout.vue';
 import { __, url } from '../../../lib/i18n';
 import { statusMeta } from '../../../lib/status';
+import { useCurrentOrganizationName } from '../../../lib/tenancy';
 
 const props = defineProps({
     search: { type: String, default: '' },
@@ -46,11 +47,13 @@ const remove = (c) => {
 const copy = (c) => router.post(url(`/administration/competitions/${c.id}/copy`));
 
 const statusProps = (status) => (({ label, color, bg, icon }) => ({ label, color, bg, icon }))(statusMeta(status));
+
+const currentOrganization = useCurrentOrganizationName();
 </script>
 
 <template>
     <AppLayout :title="__('Manage competitions')">
-        <PageHeader :title="__('Manage competitions')">
+        <PageHeader :title="__('Manage competitions')" :organization="currentOrganization">
             <template #actions>
                 <Link :href="url('/administration/competitions/create')" class="wp-btn wp-btn-primary wp-btn-compact"><Icon name="plus" :size="16" /><span class="sm:hidden">{{ __('New competition').split(' ')[0] }}</span><span class="hidden sm:inline">{{ __('New competition') }}</span></Link>
             </template>

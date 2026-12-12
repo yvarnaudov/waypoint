@@ -18,12 +18,14 @@ import { useCompetitionUpdates } from '../../lib/realtime';
 import { concerns } from '../../lib/coalesce';
 import { statusMeta } from '../../lib/status';
 import { clock } from '../../lib/time';
+import OrganizationContact from '../../components/OrganizationContact.vue';
 
 const props = defineProps({
     competition: { type: Object, required: true },
     registered: { type: Boolean, required: true },
     competitors: { type: Array, default: () => [] }, // everyone registered: id and name only
     run: { type: Object, default: null },
+    contact: { type: Object, default: null }, // multi-tenant sites: how to reach the organization, if it said
     canManage: { type: Boolean, default: false },
     statusTransitions: { type: Array, default: () => [] },
 });
@@ -123,6 +125,8 @@ onMounted(refresh);
         <section class="wp-card p-4 lg:p-6">
             <Badge :label="meta.label" :color="meta.color" :bg="meta.bg" :icon="meta.icon" />
             <h1 class="mt-3 font-display text-[22px] font-bold leading-tight tracking-tight text-heading lg:text-3xl">{{ competition.name }}</h1>
+            <p v-if="competition.organization" class="mt-1 text-sm font-medium text-muted">{{ competition.organization }}</p>
+            <OrganizationContact :contact="contact" class="mt-1" />
             <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
                 <span class="flex items-center gap-1.5"><Icon name="calendar" :size="14" />{{ when }}</span>
                 <span class="flex items-center gap-1.5"><Icon name="mappin" :size="14" />{{ __(':n checkpoints', { n: competition.checkpoints_count }) }}</span>

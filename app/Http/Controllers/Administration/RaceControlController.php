@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Administration\RaceControlRequest;
 use App\Models\Competition;
 use App\Models\RunCorrection;
+use App\Support\CurrentOrganization;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,6 +24,7 @@ class RaceControlController extends Controller
                 'name' => $competition->name,
                 'status' => $competition->status->value,
                 'type' => $competition->type->value,
+                'organization' => CurrentOrganization::namesOrganizationsFor($request->user()) ? $competition->organization->name : null,
             ],
             'ranking' => $standings['ranking'],
             'checkpoints' => $standings['checkpoints'],

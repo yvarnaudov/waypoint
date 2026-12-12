@@ -5,6 +5,7 @@ import BrandMark from '../components/BrandMark.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import Icon from '../components/Icon.vue';
 import LocaleSwitch from '../components/LocaleSwitch.vue';
+import OrganizationSwitch from '../components/OrganizationSwitch.vue';
 import ThemeToggle from '../components/ThemeToggle.vue';
 import ToastStack from '../components/ToastStack.vue';
 import { pendingConfirm } from '../lib/confirm';
@@ -21,6 +22,8 @@ defineProps({
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+// Multi-tenant sites only: a new account belongs to no organization until a join link or an organizer brings it in.
+const withoutOrganization = computed(() => page.props.tenancy && !page.props.tenancy.current);
 
 // Server messages (a saved form, a refused action) arrive as page props after each visit; show them as toasts.
 function announce(props) {
@@ -40,6 +43,8 @@ onMounted(() => {
 onBeforeUnmount(() => stops.forEach((stop) => stop()));
 
 const isOrganizer = computed(() => ['organizer', 'administrator'].includes(user.value?.role));
+// Multi-tenant sites only: the organization's own settings, for its administrators.
+const managesOrganization = computed(() => !!page.props.tenancy && user.value?.role === 'administrator');
 const initial = computed(() => (user.value?.name ?? '?').trim().charAt(0).toUpperCase());
 const starts = (path) => page.url.startsWith(url(path));
 
@@ -52,6 +57,10 @@ const tabs = computed(() => [
     ...(isOrganizer.value ? [
         { label: __('Manage'), icon: 'flag', href: url('/administration/competitions'), active: starts('/administration/competitions'), group: 'organize' },
         { label: __('Users'), icon: 'users', href: url('/administration/users'), active: starts('/administration/users'), group: 'organize' },
+    ] : []),
+    // Not in the phone's bottom bar, which has room for five: there it is reached from the profile page.
+    ...(managesOrganization.value ? [
+        { label: __('Organization'), icon: 'compass', href: url('/administration/organization'), active: starts('/administration/organization'), group: 'organize', phone: false },
     ] : []),
 ]);
 const group = (name) => tabs.value.filter((t) => t.group === name);
@@ -96,6 +105,7 @@ const group = (name) => tabs.value.filter((t) => t.group === name);
             </template>
 
             <div class="mt-auto flex flex-col gap-3 border-t border-line pt-4">
+                <OrganizationSwitch />
                 <div class="flex items-center justify-between px-1">
                     <LocaleSwitch />
                     <ThemeToggle />
@@ -109,7 +119,7 @@ const group = (name) => tabs.value.filter((t) => t.group === name);
                     <span class="flex size-9 shrink-0 items-center justify-center rounded-[10px] font-display text-base font-bold text-on-brand" style="background: var(--wp-brand-b)">{{ initial }}</span>
                     <span class="min-w-0">
                         <span class="block truncate text-[13px] font-semibold text-heading">{{ user.name }}</span>
-                        <span class="block text-xs text-faint">{{ __(user.role) }}</span>
+                        <span v-if="user.role" class="block text-xs text-faint">{{ __(user.role) }}</span>
                     </span>
                 </Link>
             </div>
@@ -137,6 +147,7 @@ const group = (name) => tabs.value.filter((t) => t.group === name);
                     </nav>
 
                     <div class="ml-auto flex items-center gap-3">
+                        <div class="max-w-44"><OrganizationSwitch /></div>
                         <LocaleSwitch />
                         <ThemeToggle />
                         <Link
@@ -156,6 +167,9 @@ const group = (name) => tabs.value.filter((t) => t.group === name);
                 class="mx-auto flex w-full flex-col gap-4 px-4 pb-28 pt-4 md:px-6 md:pb-10 lg:gap-6 lg:px-8 lg:pt-8 print:max-w-none print:p-0"
                 :class="width === 'narrow' ? 'max-w-3xl' : 'max-w-7xl'"
             >
+                <p v-if="withoutOrganization" class="wp-card p-4 text-sm text-body" role="status">
+                    {{ __('You are not in any organization yet. Join a race with the link or QR code from its organizers, or ask an organizer to add you.') }}
+                </p>
                 <slot />
             </main>
         </div>
@@ -168,7 +182,7 @@ const group = (name) => tabs.value.filter((t) => t.group === name);
         :aria-label="__('Main')"
     >
         <ul class="mx-auto flex max-w-3xl">
-            <li v-for="tab in tabs" :key="tab.href" class="min-w-0 flex-1">
+            <li v-for="tab in tabs.filter((t) => t.phone !== false)" :key="tab.href" class="min-w-0 flex-1">
                 <Link :href="tab.href" class="flex flex-col items-center gap-1 px-0 py-2.5 text-[11px] font-semibold tracking-tight [overflow-wrap:normal]" :class="tab.active ? 'text-accent-strong' : 'text-dim'">
                     <span class="flex h-7 w-12 items-center justify-center rounded-full" :style="tab.active ? { background: 'color-mix(in oklab, var(--wp-green) 12%, transparent)' } : {}">
                         <Icon :name="tab.icon" :size="20" />

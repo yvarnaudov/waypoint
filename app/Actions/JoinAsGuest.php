@@ -3,7 +3,6 @@
 namespace App\Actions;
 
 use App\Enums\CompetitionStatus;
-use App\Enums\Role;
 use App\Enums\ScanFailure;
 use App\Exceptions\ScanRejected;
 use App\Models\Competition;
@@ -17,9 +16,7 @@ use Illuminate\Support\Str;
  */
 class JoinAsGuest
 {
-    public function __construct(private RegisterForCompetition $register)
-    {
-    }
+    public function __construct(private RegisterForCompetition $register) {}
 
     /** @throws ScanRejected */
     public function __invoke(Competition $competition, string $name): User
@@ -36,7 +33,6 @@ class JoinAsGuest
             }
 
             $user = new User(['name' => $name]);
-            $user->role = Role::Competitor;
             $user->password = Str::random(40); // never used: guests sign in by staying signed in, or by a QR card
             $user->guest_of_competition_id = $competition->id;
             $user->save();

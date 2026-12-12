@@ -6,6 +6,7 @@ use App\Enums\CompetitionStatus;
 use App\Enums\CompetitionType;
 use App\Enums\LocationVisibility;
 use App\Models\Competition;
+use App\Models\Organization;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -16,6 +17,7 @@ class CompetitionFactory extends Factory
     public function definition(): array
     {
         return [
+            'organization_id' => fn () => Organization::default()->getKey(),
             'name' => fake()->sentence(3),
             'description' => fake()->paragraph(),
             'date' => now()->addDays(fake()->numberBetween(1, 60)),

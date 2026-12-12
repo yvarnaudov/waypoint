@@ -22,6 +22,7 @@ class RunnerController extends Controller
 
         // Every live race this user is registered for, earliest first.
         $live = Competition::query()
+            ->visibleTo($request->user())
             ->where('status', CompetitionStatus::Started)
             ->whereHas('competitors', fn (Builder $q) => $q->whereKey($userId))
             ->withCount('checkpoints')

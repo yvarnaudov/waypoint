@@ -126,7 +126,7 @@ const when = (iso) => new Date(iso).toLocaleTimeString(document.documentElement.
 
 <template>
     <AppLayout :title="__('Race control')">
-        <PageHeader :title="__('Race control')" :back-href="url(`/administration/competitions/${competition.id}/edit`)" :back-label="competition.name">
+        <PageHeader :title="__('Race control')" :organization="competition.organization" :back-href="url(`/administration/competitions/${competition.id}/edit`)" :back-label="competition.name">
             <template #actions>
                 <Badge :label="meta.label" :color="meta.color" :bg="meta.bg" :icon="meta.icon" />
                 <button v-if="live" type="button" class="wp-btn wp-btn-ghost wp-btn-compact" @click="finishRace">

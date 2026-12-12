@@ -15,11 +15,12 @@ class BuildDashboard
     /** @return array<string, mixed> */
     public function __invoke(User $user, BuildRanking $ranking): array
     {
-        $visible = fn () => Competition::query()->where('status', '!=', CompetitionStatus::Inactive);
+        $visible = fn () => Competition::query()->visibleTo($user)->where('status', '!=', CompetitionStatus::Inactive);
 
         // Two lists, not one: what is running now, and what is still open for registration (soonest first).
         $section = fn (CompetitionStatus $status) => $visible()
             ->where('status', $status)
+            ->with('organization')
             ->withCount(['checkpoints', 'competitors'])
             ->withExists(['competitors as registered' => fn (Builder $q) => $q->whereKey($user->getKey())])
             ->orderBy('date')
@@ -38,11 +39,11 @@ class BuildDashboard
             'stats' => [
                 'competitions' => $visible()->count(),
                 'active_runners' => Run::whereNull('finished_at')
-                    ->whereHas('competition', fn (Builder $q) => $q->where('status', CompetitionStatus::Started))
+                    ->whereHas('competition', fn (Builder $q) => $q->visibleTo($user)->where('status', CompetitionStatus::Started))
                     ->count(),
                 'finished_today' => $visible()->where('status', CompetitionStatus::Finished)->whereDate('date', today())->count(),
                 'races_today' => $visible()->whereDate('date', today())->count(),
-                'avg_finish_seconds' => $this->averageFinishSeconds(),
+                'avg_finish_seconds' => $this->averageFinishSeconds($user),
             ],
             'active' => CompetitionResource::collection($section(CompetitionStatus::Started))->resolve(),
             'upcoming' => CompetitionResource::collection($section(CompetitionStatus::Active))->resolve(),
@@ -51,9 +52,10 @@ class BuildDashboard
     }
 
     /** Average time from start to last scan over runs that completed their course; null when there are none. */
-    private function averageFinishSeconds(): ?int
+    private function averageFinishSeconds(User $user): ?int
     {
         $times = Run::query()
+            ->whereHas('competition', fn (Builder $q) => $q->visibleTo($user))
             ->whereNotNull('finished_at')
             ->whereHas('scans')
             ->withMax('scans', 'scanned_at')

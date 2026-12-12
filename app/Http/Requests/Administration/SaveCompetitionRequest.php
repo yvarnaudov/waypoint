@@ -14,7 +14,9 @@ class SaveCompetitionRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isOrganizer() ?? false;
+        $competition = $this->route('competition');
+
+        return $this->user()?->can('manage', $competition instanceof Competition ? $competition : Competition::class) ?? false;
     }
 
     /** @return array<string, array<int, mixed>> */

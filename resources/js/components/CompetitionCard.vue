@@ -30,6 +30,7 @@ const cta = computed(() => {
             </span>
         </div>
         <h3 class="mt-3.5 font-display text-[16.5px] font-semibold leading-tight text-heading">{{ competition.name }}</h3>
+        <p v-if="competition.organization" class="mt-1 truncate text-[12.5px] font-medium text-muted">{{ competition.organization }}</p>
         <p class="mt-2 flex items-center gap-1.5 text-[12.5px] text-dim"><Icon name="calendar" :size="14" />{{ date }}</p>
         <div class="my-3.5 h-px bg-line" />
         <div class="flex items-center justify-between gap-3">

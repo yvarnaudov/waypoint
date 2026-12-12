@@ -3,16 +3,17 @@
 namespace App\Providers;
 
 use App\Actions\BuildRanking;
+use App\Enums\Role;
 use App\Events\CompetitionEvent;
 use App\Events\CompetitionStatusChanged;
 use App\Events\RunFinished;
 use App\Events\RunStarted;
 use App\Events\ScanRecorded;
-use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Support\Facades\Event;
-use App\Enums\Role;
 use App\Models\User;
+use App\Support\CurrentOrganization;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -22,7 +23,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Scoped: one answer per request or queued job, never carried over to the next one.
+        $this->app->scoped(CurrentOrganization::class);
     }
 
     public function boot(): void

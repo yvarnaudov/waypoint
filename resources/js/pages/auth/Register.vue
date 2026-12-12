@@ -5,8 +5,18 @@ import TextField from '../../components/TextField.vue';
 import SubmitButton from '../../components/SubmitButton.vue';
 import { __, url } from '../../lib/i18n';
 
-const form = useForm({ name: '', email: '', phone: '', password: '', password_confirmation: '' });
-const submit = () => form.post(url('/register'), { onFinish: () => form.reset('password', 'password_confirmation') });
+import { ref } from 'vue';
+
+defineProps({
+    // Multi-tenant sites only: a club or school can set itself up here, its founder becoming the administrator.
+    canCreateOrganization: { type: Boolean, default: false },
+});
+
+const creatingOrganization = ref(false);
+const form = useForm({ name: '', email: '', phone: '', password: '', password_confirmation: '', organization_name: '' });
+const submit = () => form
+    .transform((data) => ({ ...data, organization_name: creatingOrganization.value ? data.organization_name : '' }))
+    .post(url('/register'), { onFinish: () => form.reset('password', 'password_confirmation') });
 </script>
 
 <template>
@@ -17,6 +27,20 @@ const submit = () => form.post(url('/register'), { onFinish: () => form.reset('p
             <TextField v-model="form.phone" :label="__('Phone')" type="tel" autocomplete="tel" :error="form.errors.phone" />
             <TextField required v-model="form.password" :label="__('Password')" type="password" autocomplete="new-password" :error="form.errors.password" />
             <TextField required v-model="form.password_confirmation" :label="__('Confirm Password')" type="password" autocomplete="new-password" />
+            <template v-if="canCreateOrganization">
+                <label class="flex items-center gap-2 text-sm text-muted">
+                    <input v-model="creatingOrganization" type="checkbox" class="size-4 accent-accent" />
+                    {{ __('I am setting up an organization (a club or a school)') }}
+                </label>
+                <TextField
+                    v-if="creatingOrganization"
+                    required
+                    v-model="form.organization_name"
+                    :label="__('Organization name')"
+                    autocomplete="organization"
+                    :error="form.errors.organization_name"
+                />
+            </template>
             <SubmitButton :processing="form.processing">{{ __('Sign up') }}</SubmitButton>
         </form>
 

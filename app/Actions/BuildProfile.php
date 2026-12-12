@@ -6,6 +6,7 @@ use App\Enums\CompetitionStatus;
 use App\Models\Competition;
 use App\Models\Run;
 use App\Models\User;
+use App\Support\CurrentOrganization;
 use Illuminate\Database\Eloquent\Builder;
 
 /** A person's own page: who they are, what they are signed up for, and how every race they ran went. */
@@ -18,7 +19,7 @@ class BuildProfile
     {
         $runs = Run::query()
             ->where('user_id', $user->id)
-            ->whereHas('competition', fn (Builder $q) => $q->where('status', '!=', CompetitionStatus::Inactive))
+            ->whereHas('competition', fn (Builder $q) => $q->visibleTo($user)->where('status', '!=', CompetitionStatus::Inactive))
             ->with(['competition' => fn ($q) => $q->withCount('checkpoints'), 'scans'])
             ->get()
             ->sortByDesc(fn (Run $run) => $run->competition->date)
@@ -28,6 +29,7 @@ class BuildProfile
         $history = $runs->map(fn (Run $run) => $this->entry($run, $user, $ranking));
 
         $upcoming = Competition::query()
+            ->visibleTo($user)
             ->whereIn('status', [CompetitionStatus::Active, CompetitionStatus::Started])
             ->whereHas('competitors', fn (Builder $q) => $q->whereKey($user->id))
             ->whereDoesntHave('runs', fn (Builder $q) => $q->where('user_id', $user->id))
@@ -49,8 +51,11 @@ class BuildProfile
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone,
-                'role' => $user->role->value,
+                'role' => $user->role?->value,
             ],
+            'organizations' => CurrentOrganization::isMultiTenant()
+                ? $user->organizations->sortBy('name')->map(fn ($o) => ['id' => $o->id, 'name' => $o->name, 'role' => $o->pivot->role->value])->values()
+                : null,
             'stats' => [
                 'races' => $history->count(),
                 'completed' => $history->where('completed', true)->count(),

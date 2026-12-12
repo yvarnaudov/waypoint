@@ -18,6 +18,8 @@ const props = defineProps({
     stats: { type: Object, required: true },
     upcoming: { type: Array, default: () => [] },
     history: { type: Array, default: () => [] },
+    // Multi-tenant sites only: every organization the person belongs to, with their role there.
+    organizations: { type: Array, default: null },
 });
 
 const page = usePage();
@@ -48,8 +50,25 @@ const medal = (h) => (h.finished_race && h.rank !== null && h.rank <= 3 ? MEDALS
             <div class="min-w-0 flex-1">
                 <h1 class="truncate font-display text-xl font-bold text-heading">{{ profile.name }}</h1>
                 <p class="truncate text-sm text-muted">{{ profile.email ?? __('QR login only') }}<span v-if="profile.phone" class="ml-3">{{ profile.phone }}</span></p>
-                <span class="wp-chip mt-1.5 border border-line px-2.5 py-0.5 text-xs text-muted">{{ __(profile.role) }}</span>
+                <span v-if="profile.role" class="wp-chip mt-1.5 border border-line px-2.5 py-0.5 text-xs text-muted">{{ __(profile.role) }}</span>
             </div>
+        </section>
+
+        <section v-if="organizations?.length" class="wp-card p-4 lg:p-6">
+            <h2 class="wp-microlabel mb-3">{{ __('My organizations') }}</h2>
+            <ul class="flex flex-col gap-2.5">
+                <li v-for="o in organizations" :key="o.id" class="flex items-center justify-between gap-3">
+                    <span class="min-w-0 truncate text-sm font-semibold text-heading">{{ o.name }}</span>
+                    <span class="flex shrink-0 items-center gap-2">
+                        <Link
+                            v-if="o.role === 'administrator' && o.id === $page.props.tenancy?.current?.id"
+                            :href="url('/administration/organization')"
+                            class="wp-link text-xs"
+                        >{{ __('Settings') }}</Link>
+                        <span class="wp-chip border border-line px-2.5 py-0.5 text-xs text-muted">{{ __(o.role) }}</span>
+                    </span>
+                </li>
+            </ul>
         </section>
 
         <section class="wp-card p-4 lg:p-6">

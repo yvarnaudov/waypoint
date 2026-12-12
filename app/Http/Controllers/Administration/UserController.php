@@ -9,8 +9,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Administration\CreateUserRequest;
 use App\Http\Requests\Administration\DeleteUserRequest;
 use App\Http\Requests\Administration\IndexRequest;
+use App\Http\Requests\Administration\RemoveMembershipRequest;
 use App\Http\Requests\Administration\SaveUserRequest;
 use App\Models\User;
+use App\Support\CurrentOrganization;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -20,11 +22,15 @@ use Inertia\Response;
 
 class UserController extends Controller
 {
-    public function index(IndexRequest $request): Response
+    /** Members of the organization being worked in, with their role there. */
+    public function index(IndexRequest $request, CurrentOrganization $current): Response
     {
         $actor = $request->user();
+        $organization = $current->get();
 
         $users = User::query()
+            ->whereRelation('organizations', 'organizations.id', $organization->getKey())
+            ->with('organizations')
             ->when($request->validated('search'), fn (Builder $q, string $term) => $q->where(
                 fn (Builder $q) => $q->where('name', 'like', "%{$term}%")->orWhere('email', 'like', "%{$term}%")->orWhere('phone', 'like', "%{$term}%")
             ))
@@ -36,8 +42,11 @@ class UserController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone,
-                'role' => $user->role->value,
+                'role' => $user->roleIn($organization)->value,
+                // The whole account (edit details, login QR, delete) versus only their place in this organization.
                 'can_manage' => Gate::forUser($actor)->allows('manage', $user),
+                'can_manage_membership' => Gate::forUser($actor)->allows('manageMembership', $user),
+                'in_other_organizations' => $user->organizations->count() > 1,
             ]);
 
         return Inertia::render('administration/users/Index', [
@@ -55,14 +64,13 @@ class UserController extends Controller
         ]);
     }
 
-    public function store(SaveUserRequest $request): RedirectResponse
+    public function store(SaveUserRequest $request, CurrentOrganization $current): RedirectResponse
     {
-        $data = $request->validated();
-
-        $user = new User(['role' => Role::Competitor, ...$data]);
+        $user = new User($request->safe()->except('role'));
         // The person never learns this password: they get a welcome link to choose theirs, or a QR login card.
         $user->password = Str::random(40);
         $user->save();
+        $user->joinOrganization($current->get(), Role::tryFrom($request->validated('role', '')) ?? Role::Competitor);
 
         if ($user->email !== null) {
             $user->sendWelcomeNotification();
@@ -77,19 +85,32 @@ class UserController extends Controller
 
     public function edit(CreateUserRequest $request, User $user): Response
     {
-        abort_unless(Gate::forUser($request->user())->allows('manage', $user), 403);
+        abort_unless(Gate::forUser($request->user())->allows('manageMembership', $user), 403);
 
         return Inertia::render('administration/users/Edit', [
-            'user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'phone' => $user->phone, 'role' => $user->role->value],
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'role' => $user->role?->value,
+                // False for someone who also belongs elsewhere: only their role here can change.
+                'account_editable' => Gate::forUser($request->user())->allows('manage', $user),
+            ],
             'roles' => $this->assignableRoles($request->user()),
         ]);
     }
 
-    public function update(SaveUserRequest $request, User $user): RedirectResponse
+    public function update(SaveUserRequest $request, User $user, CurrentOrganization $current): RedirectResponse
     {
         $emailChanged = $request->has('email') && $request->validated('email') !== $user->email;
 
-        $user->fill($request->validated());
+        $user->fill($request->safe()->except('role'));
+
+        // The role is the one in the organization being worked in; other organizations keep theirs.
+        if ($request->has('role') && $user->belongsToOrganization($current->get())) {
+            $user->organizations()->updateExistingPivot($current->get()->getKey(), ['role' => $request->validated('role')]);
+        }
 
         if ($emailChanged) {
             $user->email_verified_at = null;
@@ -113,6 +134,24 @@ class UserController extends Controller
         $user->delete();
 
         return back()->with('message', __('User deleted.'));
+    }
+
+    /**
+     * Takes the person out of the organization being worked in. Their account, other organizations and past runs stay.
+     */
+    public function removeMembership(RemoveMembershipRequest $request, User $user, CurrentOrganization $current): RedirectResponse
+    {
+        if ($user->is($request->user())) {
+            throw new ScanRejected(ScanFailure::CannotRemoveSelf);
+        }
+
+        if ($current->isLastAdministrator($user)) {
+            throw new ScanRejected(ScanFailure::LastAdministrator);
+        }
+
+        $user->organizations()->detach($current->get()->getKey());
+
+        return back()->with('message', __(':name was removed from the organization.', ['name' => $user->name]));
     }
 
     /** @return list<string> */

@@ -25,6 +25,8 @@ class RegisterForCompetition
             throw new ScanRejected(ScanFailure::RegistrationClosed);
         }
 
+        $user->joinOrganization($competition->organization_id);
+
         $changes = $competition->competitors()->syncWithoutDetaching([
             $user->getKey() => ['registered_at' => now()],
         ]);

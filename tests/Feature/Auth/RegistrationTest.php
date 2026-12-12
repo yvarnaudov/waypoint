@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Enums\Role;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,6 +24,50 @@ class RegistrationTest extends TestCase
             'password' => 'secret-pass',
             'password_confirmation' => 'secret-pass',
         ], $overrides);
+    }
+
+    public function test_on_a_multi_tenant_site_a_new_account_belongs_to_no_organization_yet(): void
+    {
+        config(['tenancy.multi' => true]);
+
+        $this->post('/en/register', $this->payload())->assertRedirect('/en');
+
+        $this->assertTrue(User::firstWhere('email', 'ivan@example.com')->organizations->isEmpty());
+    }
+
+    public function test_on_a_multi_tenant_site_naming_an_organization_creates_it_with_the_founder_as_administrator(): void
+    {
+        config(['tenancy.multi' => true]);
+
+        $this->get('/en/register')->assertInertia(fn (Assert $p) => $p->where('canCreateOrganization', true));
+        $this->post('/en/register', $this->payload(['organization_name' => '  Спортен   клуб ']))->assertRedirect('/en');
+
+        $organization = Organization::where('name', 'Спортен клуб')->sole();
+        $this->assertSame('sporten-klub', $organization->slug);
+        $this->assertSame(Role::Administrator, User::firstWhere('email', 'ivan@example.com')->roleIn($organization));
+    }
+
+    public function test_two_organizations_may_share_a_name_but_never_a_slug(): void
+    {
+        config(['tenancy.multi' => true]);
+
+        $this->post('/en/register', $this->payload(['organization_name' => 'Runners']));
+        $this->post('/en/logout');
+        $this->post('/en/register', $this->payload(['email' => 'maria@example.com', 'organization_name' => 'Runners']));
+
+        $slugs = Organization::where('name', 'Runners')->pluck('slug');
+        $this->assertCount(2, $slugs);
+        $this->assertCount(2, $slugs->unique());
+    }
+
+    public function test_single_tenant_sites_refuse_to_create_an_organization_at_sign_up(): void
+    {
+        $this->post('/en/register', $this->payload(['organization_name' => 'Runners']))
+            ->assertSessionHasErrors('organization_name');
+
+        $this->get('/en/register')->assertInertia(fn (Assert $p) => $p->where('canCreateOrganization', false));
+        $this->assertDatabaseMissing('organizations', ['name' => 'Runners']);
+        $this->assertDatabaseMissing('users', ['email' => 'ivan@example.com']);
     }
 
     public function test_registration_page_renders(): void

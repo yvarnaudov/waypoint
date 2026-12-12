@@ -170,6 +170,25 @@ code sent to a friend.
 - Organizers correcting a run in race control are not subject to it.
 - **Limit:** the phone reports its own position, so this stops casual cheating, not someone faking their GPS on purpose.
 
+## Organizations (optional multi-tenant mode, done)
+
+By default one site belongs to one organization (`WAYPOINT_ORGANIZATION`, default "Waypoint"), and nothing about
+organizations shows in the app. Set `WAYPOINT_MULTITENANT=true` to let several clubs share one site:
+
+- Every race belongs to one organization. A person can belong to many, with a role in each (competitor, organizer,
+  administrator). Rights are always checked against the race's own organization.
+- Signing up can create a new organization, with the new account as its administrator. Someone who joins a race through
+  its link joins that organization as a competitor. `php artisan app:create-organization "Name" admin@example.com` does
+  the same from the command line.
+- A person in several organizations switches between them in the top bar. Race lists and the profile show races from all
+  of them. The admin pages show only the current one.
+- Administrators edit the name and the contact (email, phone) of their organization. Competitors see that contact on the
+  race page and the join page.
+- An organizer cannot change the account (name, email, phone) of someone who also belongs to another organization, only
+  their role here, or remove them from this organization. The last administrator cannot be removed or demoted.
+
+Switching modes needs no migration. Existing users and races are already in the default organization.
+
 ## Profile (done)
 
 `/{locale}/profile` (the person icon in the top bar): who you are, a "Coming up" list (registered, not started), and every

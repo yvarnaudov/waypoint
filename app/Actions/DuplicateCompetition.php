@@ -19,7 +19,7 @@ class DuplicateCompetition
         return DB::transaction(function () use ($source) {
             $copy = new Competition([
                 ...$source->only([
-                    'description', 'date', 'type', 'start_mode', 'time_limit_minutes',
+                    'organization_id', 'description', 'date', 'type', 'start_mode', 'time_limit_minutes',
                     'location_visibility', 'location_penalty_percent', 'hint_penalty_percent', 'geofence_meters',
                 ]),
                 'name' => __(':name (copy)', ['name' => $source->name]),

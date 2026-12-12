@@ -2,10 +2,12 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Competition;
+use App\Support\CurrentOrganization;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin \App\Models\Competition */
+/** @mixin Competition */
 class CompetitionResource extends JsonResource
 {
     /** @return array<string, mixed> */
@@ -29,6 +31,7 @@ class CompetitionResource extends JsonResource
             'checkpoints_count' => $this->whenCounted('checkpoints'),
             'competitors_count' => $this->whenCounted('competitors'),
             'registered' => $this->whenHas('registered', fn () => (bool) $this->registered),
+            'organization' => $this->when(CurrentOrganization::namesOrganizationsFor($request->user()), fn () => $this->organization->name),
         ];
     }
 }

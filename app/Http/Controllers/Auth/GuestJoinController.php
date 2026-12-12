@@ -11,6 +11,7 @@ use App\Http\Requests\Auth\GuestJoinRequest;
 use App\Models\Competition;
 use App\Models\User;
 use App\Services\GuestNames;
+use App\Support\CurrentOrganization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -32,7 +33,12 @@ class GuestJoinController extends Controller
 
         return Inertia::render('auth/Join', [
             'token' => $token,
-            'competition' => ['name' => $competition->name],
+            'competition' => [
+                'name' => $competition->name,
+                // Joining makes you a member of this organization, so a multi-tenant site names it.
+                'organization' => CurrentOrganization::isMultiTenant() ? $competition->organization->name : null,
+                'contact' => CurrentOrganization::isMultiTenant() ? $competition->organization->contact() : null,
+            ],
             // 'open' | 'closed' | 'full'
             'state' => ! $open ? 'closed' : ($full && $request->user() === null ? 'full' : 'open'),
             'suggestion' => $names->random(),

@@ -4,6 +4,7 @@ use App\Http\Controllers\Administration\CompetitionController as AdminCompetitio
 use App\Http\Controllers\Administration\CompetitorController;
 use App\Http\Controllers\Administration\GuestJoinController as AdminGuestJoinController;
 use App\Http\Controllers\Administration\LoginCardController;
+use App\Http\Controllers\Administration\OrganizationController as OrganizationSettingsController;
 use App\Http\Controllers\Administration\QrSheetController;
 use App\Http\Controllers\Administration\RaceControlController;
 use App\Http\Controllers\Administration\RunCorrectionController;
@@ -31,6 +32,7 @@ use App\Http\Controllers\Competitions\RunnerController;
 use App\Http\Controllers\Competitions\ScanController;
 use App\Http\Controllers\Competitions\StatusController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Profile\OrganizationController;
 use App\Http\Controllers\Profile\PasskeyController;
 use App\Http\Controllers\Profile\SecurityController;
 use App\Http\Controllers\Profile\TwoFactorController;
@@ -120,6 +122,9 @@ Route::prefix('{locale}')
             });
 
             Route::get('profile', [ProfileController::class, 'show'])->name('profile');
+            Route::post('organizations/{organization}/switch', [OrganizationController::class, 'switch'])
+                ->whereUuid('organization')
+                ->name('organizations.switch');
             Route::get('run', [RunnerController::class, 'show'])->name('runner');
             Route::get('scan/{token}', [RunnerController::class, 'scan'])->name('scan.landing');
 
@@ -182,6 +187,12 @@ Route::prefix('{locale}')
                     Route::post('reset-device', [RunCorrectionController::class, 'resetDevice'])->name('reset-device');
                 });
 
+                // The organization's own settings: its administrators only (the request also needs a multi-tenant site).
+                Route::middleware('administrator')->group(function () {
+                    Route::get('organization', [OrganizationSettingsController::class, 'edit'])->name('organization.edit');
+                    Route::put('organization', [OrganizationSettingsController::class, 'update'])->name('organization.update');
+                });
+
                 Route::get('users/search', UserSearchController::class)->name('users.search');
                 Route::post('login-cards', [LoginCardController::class, 'store'])->name('login-cards.store');
                 Route::get('users', [UserController::class, 'index'])->name('users.index');
@@ -190,6 +201,7 @@ Route::prefix('{locale}')
                 Route::get('users/{user}/edit', [UserController::class, 'edit'])->whereUuid('user')->name('users.edit');
                 Route::put('users/{user}', [UserController::class, 'update'])->whereUuid('user')->name('users.update');
                 Route::delete('users/{user}', [UserController::class, 'destroy'])->whereUuid('user')->name('users.destroy');
+                Route::delete('users/{user}/membership', [UserController::class, 'removeMembership'])->whereUuid('user')->name('users.membership.destroy');
             });
 
             Route::post('users/{user}/login-tokens', [LoginTokenController::class, 'store'])

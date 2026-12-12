@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Users;
 
-use App\Enums\Role;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Organizers may issue login QR codes for competitor accounts only; administrators for anyone.
@@ -14,13 +14,8 @@ class IssueLoginTokenRequest extends FormRequest
     public function authorize(): bool
     {
         $actor = $this->user();
-        $target = $this->route('user');
 
-        if ($actor === null) {
-            return false;
-        }
-
-        return $actor->isAdmin() || ($actor->isOrganizer() && $target->role === Role::Competitor);
+        return $actor !== null && Gate::forUser($actor)->allows('manage', $this->route('user'));
     }
 
     /** @return array<string, array<int, string>> */

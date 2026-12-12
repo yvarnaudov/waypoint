@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\CurrentOrganization;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,15 +36,24 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $organization = $request->user() ? app(CurrentOrganization::class)->get() : null;
+
         return [
             ...parent::share($request),
             'auth' => [
                 'user' => $request->user() ? [
                     'id' => $request->user()->id,
                     'name' => $request->user()->name,
-                    'role' => $request->user()->role->value,
+                    // The role in the organization being worked in; null before joining one.
+                    'role' => $request->user()->role?->value,
                 ] : null,
             ],
+            // Only multi-tenant sites mention organizations at all.
+            'tenancy' => CurrentOrganization::isMultiTenant() && $request->user() ? [
+                'current' => $organization ? ['id' => $organization->id, 'name' => $organization->name] : null,
+                'organizations' => $request->user()->organizations->sortBy('name')
+                    ->map(fn ($o) => ['id' => $o->id, 'name' => $o->name])->values(),
+            ] : null,
             'locale' => app()->getLocale(),
             'locales' => config('app.supported_locales'),
             // UI strings use their English text as the key (lang/{locale}.json); English needs no file.

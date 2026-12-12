@@ -11,6 +11,7 @@ import AppLayout from '../../../layouts/AppLayout.vue';
 import { postJson } from '../../../lib/api';
 import { __, url } from '../../../lib/i18n';
 import { toast } from '../../../lib/toast';
+import { useCurrentOrganizationName } from '../../../lib/tenancy';
 
 const props = defineProps({
     search: { type: String, default: '' },
@@ -27,6 +28,16 @@ const remove = (u) => {
         confirmLabel: __('Delete'),
         danger: true,
         run: () => router.delete(url(`/administration/users/${u.id}`), { preserveScroll: true }),
+    };
+};
+
+const removeFromOrganization = (u) => {
+    request.value = {
+        title: __('Remove ":name" from the organization?', { name: u.name }),
+        message: __('Their account, other organizations and past results stay. They can join again with a join link.'),
+        confirmLabel: __('Remove'),
+        danger: true,
+        run: () => router.delete(url(`/administration/users/${u.id}/membership`), { preserveScroll: true }),
     };
 };
 
@@ -57,11 +68,13 @@ async function printCards() {
         toast('err', e.data?.errors?.user_ids?.[0] ?? e.message);
     }
 }
+
+const currentOrganization = useCurrentOrganizationName();
 </script>
 
 <template>
     <AppLayout :title="__('Users')">
-        <PageHeader :title="__('Users')" class="print:hidden">
+        <PageHeader :title="__('Users')" :organization="currentOrganization" class="print:hidden">
             <template #actions>
                 <!-- On a phone only the first word shows ("New" / "Нов"); the full label returns from sm up. -->
                 <Link :href="url('/administration/users/create')" class="wp-btn wp-btn-primary wp-btn-compact"><Icon name="plus" :size="16" /><span class="sm:hidden">{{ __('New user').split(' ')[0] }}</span><span class="hidden sm:inline">{{ __('New user') }}</span></Link>
@@ -107,14 +120,25 @@ async function printCards() {
                                 <span class="font-semibold md:truncate">{{ u.name }}</span>
                                 <span class="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted md:hidden">{{ __(u.role) }}</span>
                             </div>
-                            <p class="truncate text-sm text-muted">{{ u.email ?? __('QR login only') }}<span v-if="u.phone" class="ml-3 md:hidden">{{ u.phone }}</span></p>
+                            <p class="truncate text-sm text-muted">
+                                {{ u.email ?? __('QR login only') }}<span v-if="u.phone" class="ml-3 md:hidden">{{ u.phone }}</span>
+                                <span v-if="u.in_other_organizations" class="block text-xs text-dim">{{ __('Also in other organizations') }}</span>
+                            </p>
                             <span class="hidden w-fit rounded-full border border-line px-2.5 py-0.5 text-xs text-muted md:block">{{ __(u.role) }}</span>
-                            <div v-if="u.can_manage" class="mt-2 flex items-center justify-between gap-2 md:mt-0 md:justify-end md:gap-4">
+                            <div v-if="u.can_manage_membership" class="mt-2 flex items-center justify-between gap-2 md:mt-0 md:justify-end md:gap-4">
                                 <Link :href="url(`/administration/users/${u.id}/edit`)" class="wp-link py-2 text-sm">{{ __('Edit') }}</Link>
                                 <ActionMenu>
-                                    <button type="button" role="menuitem" class="rounded-lg px-3 py-2 text-left text-sm text-body hover:bg-surface-2" @click="showCode(u)">{{ __('Login QR') }}</button>
-                                    <hr class="my-1 border-line" />
-                                    <button type="button" role="menuitem" class="rounded-lg px-3 py-2 text-left text-sm text-danger hover:bg-surface-2" @click="remove(u)">{{ __('Delete') }}</button>
+                                    <button v-if="u.can_manage" type="button" role="menuitem" class="rounded-lg px-3 py-2 text-left text-sm text-body hover:bg-surface-2" @click="showCode(u)">{{ __('Login QR') }}</button>
+                                    <hr v-if="u.can_manage" class="my-1 border-line" />
+                                    <!-- Someone in other organizations too is taken out of this one; their account is not ours to delete. -->
+                                    <button
+                                        v-if="u.in_other_organizations"
+                                        type="button"
+                                        role="menuitem"
+                                        class="rounded-lg px-3 py-2 text-left text-sm text-danger hover:bg-surface-2"
+                                        @click="removeFromOrganization(u)"
+                                    >{{ __('Remove from organization') }}</button>
+                                    <button v-else type="button" role="menuitem" class="rounded-lg px-3 py-2 text-left text-sm text-danger hover:bg-surface-2" @click="remove(u)">{{ __('Delete') }}</button>
                                 </ActionMenu>
                             </div>
                             <span v-else class="hidden md:block" />

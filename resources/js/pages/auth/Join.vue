@@ -4,6 +4,7 @@ import AuthLayout from '../../layouts/AuthLayout.vue';
 import SubmitButton from '../../components/SubmitButton.vue';
 import TextField from '../../components/TextField.vue';
 import { __, url } from '../../lib/i18n';
+import OrganizationContact from '../../components/OrganizationContact.vue';
 
 const props = defineProps({
     token: { type: String, required: true },
@@ -22,7 +23,11 @@ const another = () => router.reload({ only: ['suggestion'], onSuccess: () => (fo
 <template>
     <AuthLayout :title="__('Join the race')">
         <p class="mb-1 text-sm text-muted">{{ __('You are joining') }}</p>
-        <p class="mb-5 font-display text-xl font-semibold text-heading">{{ competition.name }}</p>
+        <p class="font-display text-xl font-semibold text-heading" :class="competition.organization ? 'mb-1' : 'mb-5'">{{ competition.name }}</p>
+        <div v-if="competition.organization" class="mb-5 flex flex-col gap-1">
+            <p class="text-sm text-muted">{{ __('Organized by :name', { name: competition.organization }) }}</p>
+            <OrganizationContact :contact="competition.contact" />
+        </div>
 
         <p v-if="state === 'closed'" class="text-sm text-danger">{{ __('Registration for this competition is closed') }}</p>
         <p v-else-if="state === 'full'" class="text-sm text-danger">{{ __('This competition has no more places for guests. Ask an organizer.') }}</p>
